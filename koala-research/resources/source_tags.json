@@ -1,0 +1,40 @@
+{
+  "policy": "tag-not-gate",
+  "notes": "Editable provenance reference lists. Sources outside allowlisted_domains are tagged, not blocked, unless the user explicitly passes --strict-allowlist. Add domains to low_trust_domains to flag known scrapers or content farms locally.",
+  "tags": {
+    "allowlisted-primary": "Domain matches allowlisted_domains (standards, official docs, academic repos, public libraries, or established reference venues).",
+    "named-author-creator": "Not on allowlisted_domains, but carries an identifiable human author, maintainer, speaker, or creator channel.",
+    "unverified-provenance": "Neither on allowlisted_domains nor attributable to a named human author/publisher.",
+    "low-trust-flagged": "Matches low_trust_domains; trace back to original primary source instead of relying on it directly.",
+    "local-file": "User-supplied local file."
+  },
+  "allowlisted_domains": [
+    "w3.org",
+    "ietf.org",
+    "rfc-editor.org",
+    "developer.mozilla.org",
+    "docs.python.org",
+    "peps.python.org",
+    "doc.rust-lang.org",
+    "go.dev",
+    "tc39.es",
+    "arxiv.org",
+    "aclanthology.org",
+    "dl.acm.org",
+    "ieeexplore.ieee.org",
+    "nature.com",
+    "science.org",
+    "pubmed.ncbi.nlm.nih.gov",
+    "semanticscholar.org",
+    "openlibrary.org",
+    "books.google.com",
+    "gutenberg.org",
+    "github.com",
+    "kernel.org",
+    "reuters.com",
+    "apnews.com",
+    "bbc.com",
+    "britannica.com"
+  ],
+  "low_trust_domains": []
+}
