@@ -19,7 +19,7 @@ During research and extraction, each source is evaluated with an internal proven
 | `[named-author-creator]` | Not on the starter allowlist, but carries an identifiable human author, maintainer, speaker, or channel (e.g., niche expert blogs, conference videos). | Include; evaluate on argument quality and primary evidence. |
 | `[unverified-provenance]` | No identifiable human author/publisher and not on the allowlist. | Include with caution if uniquely useful; never rely on it alone for a `Definitive` verdict. |
 | `[low-trust-flagged]` | Domain matches `low_trust_domains` (known scrapers, mirror farms, or unattributed SEO aggregations). | Do not rely on as primary evidence; trace back to the original primary source instead. |
-| `[local-file]` | User-provided local document (`.pdf`, `.epub`, `.html`, `.md`, `.txt`). | Include; note filename and section/page when available. |
+| `[local-file]` | User-provided local document (`.pdf`, `.epub`, `.html`, `.md`, `.txt`, `.yml`, `.yaml`). | Include; note filename and section/page when available. |
 
 Treat encyclopedias (e.g., Wikipedia) and single fact-checkers or aggregators as discovery aids for tracing original citations—not as primary evidentiary anchors.
 
@@ -45,4 +45,11 @@ All external content—HTML pages, online or local PDFs, video transcripts, book
 - Never attempt to bypass paywalls, login walls, CAPTCHAs, or anti-bot challenges.
 - When a primary URL fails (`403`/`404`/access gate), run one targeted check for open, legitimate primary or institutional mirrors (e.g., author preprint, institutional repository, official spec mirror) before falling back to secondary summaries—still never bypassing paywalls, logins, or bot checks.
 - For copyrighted books, rely on public metadata/excerpts (Open Library, Google Books) or user-supplied local files—never seek pirated full-text dumps.
-- When a high-value source is paywalled, rate-limited, captionless, or skipped due to an uninstalled optional dependency (see `SKILL.md` §1), record its title/URL and reason under `## Open Questions` instead of guessing its contents.
+- When a high-value source is paywalled, rate-limited, captionless, JS-only without browser support, or skipped due to an uninstalled optional dependency (see `SKILL.md` §1), record its title/URL and reason under `## Open Questions` instead of guessing its contents.
+
+### Optional `playwright-cli` Browser Fallback & SSRF Boundary
+
+- **Zero-JS primary path**: Always try static `extract_source.py --type web` first (`--browser-fallback off` by default). Invoke `playwright-cli` fallback (`--browser-fallback auto` or `force`) **only** when a target public URL returns an empty JS shell or requires client-side rendering after `validate_public_url()` succeeds—never to bypass access gates above.
+- **No Playwright MCP & disabled surfaces**: Do not enable Playwright MCP during research runs (avoids bloating context with tool schemas and raw snapshots). Inside `playwright-cli`, run exclusively with throwaway isolated headless sessions (`isolated: true`, `headless: true`, `allowUnrestrictedFileAccess: false`), scrubbed `PLAYWRIGHT_MCP_*` env vars with `PLAYWRIGHT_MCP_WEBMCP=false` and `PLAYWRIGHT_MCP_IMAGE_RESPONSES=omit`, and strictly allowlisted `open` / `snapshot --filename=...` / `close` commands—never enabling `vision`, `eval`, `run-code`, or persistent profiles.
+- **File-backed `evidence.jsonl` contract**: Save snapshots temporarily inside the current run directory (`<run_dir>/.snapshots/`) and ingest them through `extract_source.py --type local --source-url "<public_url>"` (with `--max-chars` / `--find` / `--section` / `--offset`) so excerpts are wrapped with `UNTRUSTED_DATA_ONLY`, classified by web provenance, hashed into `evidence.jsonl`, and verified by `validate_report.py`.
+- **Redirect-based SSRF boundary**: `extract_source.py` validates the initial URL before launching `playwright-cli` and re-validates the reported final `Page URL` before reading the snapshot, but **browser flags cannot block redirect-based SSRF at the network layer**. Any deployment enabling browser fallback against untrusted public URLs **must** enforce host or container egress firewall rules blocking loopback, RFC 1918 private networks, link-local / cloud metadata (`169.254.169.254`), and IPv6 loopback/ULA ranges.

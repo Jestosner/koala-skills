@@ -26,6 +26,7 @@ Before starting, verify which host capabilities are available in the current env
   1. **Install missing packages and continue** (run the reported `pip install ...` command after user confirmation, then proceed), or
   2. **Continue without installing** (use built-in stdlib fallbacks for HTML, EPUB, Open Library/Google Books, and plain text, and log any skipped PDF/video transcript sources under `## Open Questions`).
   Remember the user's choice for the rest of the run so they are not prompted repeatedly.
+- **Browser fallback unavailable (`playwright-cli`)**: `extract_source.py --check-deps` also reports `browser_fallback.playwright_cli_available` without stalling. Static zero-JS extraction stays the primary path; if `playwright-cli` is absent, skip JS-only pages and log their URL and reason under `## Open Questions` (see [provenance-and-safety.md](./references/provenance-and-safety.md) for fallback and SSRF rules).
 
 ## 2. Mode Selection
 
@@ -56,7 +57,11 @@ Load [provenance-and-safety.md](./references/provenance-and-safety.md) before re
    - Online or local PDF (with optional page/section jump): `python ./scripts/extract_source.py --type pdf "<url_or_path>" --pages "1-2,last-2" --max-chars 4000`
    - YouTube video transcript: `python ./scripts/extract_source.py --type video "<youtube_url_or_id>" --max-chars 4000`
    - Book metadata/excerpts: `python ./scripts/extract_source.py --type book "<title or query>"`
-   - Local document (`.pdf`, `.epub`, `.html`, `.md`, `.txt`): `python ./scripts/extract_source.py --type local "<path>" --max-chars 4000`
+   - Local document (`.pdf`, `.epub`, `.html`, `.md`, `.txt`, `.yml`, `.yaml`): `python ./scripts/extract_source.py --type local "<path>" --max-chars 4000`
+   - **Optional `playwright-cli` browser fallback** (only after static `--type web` returns `js_shell_detected: true` or misses CSR content; see [provenance-and-safety.md](./references/provenance-and-safety.md)):
+     - Auto fallback on detected empty JS shells: `python ./scripts/extract_source.py --type web "<url>" --browser-fallback auto --max-chars 4000`
+     - Explicit CSR render: `python ./scripts/extract_source.py --type web "<url>" --browser-fallback force --max-chars 4000`
+     - Paginate/search a saved snapshot (under `research/<YYYY-MM-DD>-<slug>/.snapshots/`) without relaunching the browser: `python ./scripts/extract_source.py --type local "<snapshot_path>" --source-url "<url>" --find "<term>" --max-chars 4000`
    - **Locating & reading past 4,000 chars**: Use `--find "<term_or_regex>"` to locate matching pages/offsets with compact context snippets before slicing, or pass `--pages "1-3,last-2"` (PDFs), `--section "Methods"` / `"Conclusion"`, or `--offset <next_offset>` (from prior JSON output). To paginate after a `--section` call, **omit `--section`** and pass `--offset <next_offset>`.
    - **Mid-run missing dependencies**: If `extract_source.py` returns `status: "missing_dependency"` (`prompt_required: true`), follow the user-choice flow in Section 1.
 4. **Interactive updates**: After each research wave, send the user **one concise sentence** stating the highest-signal finding or surprise so far.

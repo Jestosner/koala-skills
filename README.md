@@ -16,6 +16,10 @@ A growing suite of reusable skills and workflows for AI agents. Each skill lives
   ```bash
   pip install trafilatura pypdf youtube-transcript-api
   ```
+- **Optional `playwright-cli` browser fallback** (only needed for public JS-only pages; static extraction works without it):
+  ```bash
+  npm install -g @playwright/cli && playwright-cli install-browser
+  ```
 - **Run tests** (requires `pytest` or `uv`):
   ```bash
   uv run --with pytest pytest ./koala-research/tests

@@ -40,7 +40,8 @@ MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
 LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+(.+)$")
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 ACCESS_GAP_RE = re.compile(
-    r"\b(?:403|404|paywall(?:ed)?|cookie(?:[- ]?(?:wall|gate|gated|consent|banner))?|inaccessible|uninspected|not directly read)\b",
+    r"\b(?:403|404|paywall(?:ed)?|cookie(?:[- ]?(?:wall|gate|gated|consent|banner))?|inaccessible|uninspected|not directly read"
+    r"|js[- ]?only|javascript[- ]?(?:only|required)|client[- ]?side rendered|browser (?:fallback )?unavailable|without browser support)\b",
     flags=re.IGNORECASE,
 )
 

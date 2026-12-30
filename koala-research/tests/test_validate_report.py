@@ -631,3 +631,65 @@ def test_strict_quality_cli_exit_codes(val, valid_exploratory_report: Path, tmp_
 
     assert val.main([str(valid_exploratory_report), "--strict-quality"]) == 0
     assert "[PASS]" in capsys.readouterr().out
+
+
+def test_evidence_match_for_web_snapshot_and_redirected_requested_url(val, tmp_path: Path):
+    report = tmp_path / "spa_report.md"
+    report.write_text(
+        """---
+topic: "SPA profile verification"
+mode: exploratory
+date: 2026-12-30
+---
+
+# SPA Profile Verification
+
+## Summary
+Client-side rendered profile verified via file-backed snapshot extraction.
+
+## Findings
+
+### Public Profile
+- Public bug bounty standing verified from rendered profile ([HackerOne Profile](https://hackerone.com/demo)).
+
+## Sources
+- [HackerOne Profile](https://hackerone.com/demo)
+
+## Open Questions
+- None.
+""",
+        encoding="utf-8",
+    )
+    excerpt = "# Demo\nReputation: 500"
+    ev = tmp_path / "evidence.jsonl"
+    ev.write_text(
+        json.dumps(
+            {
+                "timestamp": "2026-12-30T00:00:00Z",
+                "sha256": hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
+                "url": "https://hackerone.com/demo?type=user",
+                "requested_url": "https://hackerone.com/demo",
+                "source_type": "web_snapshot",
+                "snapshot_path": str(tmp_path / ".snapshots" / "hackerone-demo.yml"),
+                "capture_method": "playwright_cli",
+                "excerpt": excerpt,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    res = val.validate_report(report, evidence_path=ev)
+    assert res["valid"] is True, res["errors"]
+    assert res["evidence_entries"] == 1
+
+
+def test_confidence_high_warns_when_js_only_source_skipped_without_browser(val, tmp_path: Path):
+    report = _build_conclusive_report(
+        tmp_path,
+        "high_js_gap.md",
+        confidence="high",
+        open_questions="- Primary HackerOne profile is JS-only and was skipped without browser support.",
+    )
+    res = val.validate_report(report)
+    assert res["valid"] is True, res["errors"]
+    assert any("Confidence calibration risk" in w for w in res["warnings"])
