@@ -23,6 +23,10 @@ During research and extraction, each source is evaluated with an internal proven
 
 Treat encyclopedias (e.g., Wikipedia) and single fact-checkers or aggregators as discovery aids for tracing original citations—not as primary evidentiary anchors.
 
+### Prior Reports Are Not Evidence (No Self-Amplification)
+
+Do **not** read, cite, or anchor on prior `koala-research` outputs (e.g., files under `research/`) as evidence or independent corroboration. Treating earlier AI-synthesized reports as sources compounds framing bias, stale data, and prior errors. Only open a prior report when the user explicitly requests a follow-up or mode transition, and re-verify every retained claim against the original primary URL or source file before citing it.
+
 ### Opt-In Strict Whitelisting
 
 Do **not** filter out non-allowlisted sources by default—doing so drops valuable conference talks, independent experts, and niche technical posts. Enable `--strict-allowlist` in [extract_source.py](../scripts/extract_source.py) **only** when the user explicitly requests allowlist-only research.

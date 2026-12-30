@@ -47,8 +47,11 @@ Judge the user's intent directly before starting any search:
 
 Load [provenance-and-safety.md](./references/provenance-and-safety.md) before reading external sources. It is the single source of truth for the **untrusted-data fence**, **provenance tagging** (tag-not-gate using [source_tags.json](./resources/source_tags.json), clean `## Sources` without tags, opt-in `--strict-allowlist`), and **access boundaries** (no paywall/login/CAPTCHA bypass; log blocked sources under `## Open Questions`).
 
-1. **Capped delegation (with no-nesting guard)**: When parallel subagents are available, dispatch up to **4 workers per wave** in fresh context windows for heavy source reading. Include this instruction in every worker brief: *"You are a research worker; execute directly and do not spawn further subagents or invoke this skill again."* If subagents are unavailable, run the same wave sequentially.
-2. **Token-efficient extraction & audit logging**: When code execution is available, run [extract_source.py](./scripts/extract_source.py) rather than pulling raw HTML, transcripts, or full PDFs into context. Append `--save-evidence research/<YYYY-MM-DD>-<slug>.evidence.jsonl` (or bare `--save-evidence` for `./evidence.jsonl`) to every call to log `sha256`, URL, excerpt, and UTC timestamp:
+1. **Isolate each run & never recycle prior reports**:
+   - **Prior reports are not evidence**: Never read, search, cite, or anchor on prior files under `research/` as sources or corroboration. Reuse a prior run **only** when the user explicitly asks for a follow-up or mode transition—and even then, re-verify every retained claim against its original primary URL or source file before citing it.
+   - **One directory per run**: At the start of a new run, choose a fresh directory `research/<YYYY-MM-DD>-<slug>/` (outside the skill directory; if the user specifies another output root, use that instead). If that directory already exists, append `-2`, `-3`, etc. so a new run never overwrites a prior report or appends to a prior `evidence.jsonl`.
+2. **Capped delegation (with no-nesting guard)**: When parallel subagents are available, dispatch up to **4 workers per wave** in fresh context windows for heavy source reading. Include this instruction in every worker brief: *"You are a research worker; execute directly and do not spawn further subagents or invoke this skill again."* If subagents are unavailable, run the same wave sequentially.
+3. **Token-efficient extraction & audit logging**: When code execution is available, run [extract_source.py](./scripts/extract_source.py) rather than pulling raw HTML, transcripts, or full PDFs into context. Append `--save-evidence research/<YYYY-MM-DD>-<slug>/evidence.jsonl` (or bare `--save-evidence` for `./evidence.jsonl`) to every call within the same run to log `sha256`, URL, excerpt, and UTC timestamp:
    - Web article or online PDF: `python ./scripts/extract_source.py --type web "<url>" --max-chars 4000`
    - Online or local PDF (with optional page/section jump): `python ./scripts/extract_source.py --type pdf "<url_or_path>" --pages "1-2,last-2" --max-chars 4000`
    - YouTube video transcript: `python ./scripts/extract_source.py --type video "<youtube_url_or_id>" --max-chars 4000`
@@ -56,14 +59,14 @@ Load [provenance-and-safety.md](./references/provenance-and-safety.md) before re
    - Local document (`.pdf`, `.epub`, `.html`, `.md`, `.txt`): `python ./scripts/extract_source.py --type local "<path>" --max-chars 4000`
    - **Locating & reading past 4,000 chars**: Use `--find "<term_or_regex>"` to locate matching pages/offsets with compact context snippets before slicing, or pass `--pages "1-3,last-2"` (PDFs), `--section "Methods"` / `"Conclusion"`, or `--offset <next_offset>` (from prior JSON output). To paginate after a `--section` call, **omit `--section`** and pass `--offset <next_offset>`.
    - **Mid-run missing dependencies**: If `extract_source.py` returns `status: "missing_dependency"` (`prompt_required: true`), follow the user-choice flow in Section 1.
-3. **Interactive updates**: After each research wave, send the user **one concise sentence** stating the highest-signal finding or surprise so far.
-4. **Stopping limits**: Default cap of **3 waves** (Exploratory) or **2 argument/counterargument waves** (Conclusive). Pause and ask the user before running extra waves.
+4. **Interactive updates**: After each research wave, send the user **one concise sentence** stating the highest-signal finding or surprise so far.
+5. **Stopping limits**: Default cap of **3 waves** (Exploratory) or **2 argument/counterargument waves** (Conclusive). Pause and ask the user before running extra waves.
 
 ## 4. Seamless Mode Transitions
 
 - **Exploratory → Conclusive**: At a checkpoint or at the end of an Exploratory run, if clear contested claims or decisions emerge, propose 1–3 concrete testable questions and ask whether to transition into Conclusive mode in the same session.
 - **Conclusive → Exploratory**: If a Conclusive run stalls because the underlying landscape or terminology is unmapped, suggest switching to a quick Exploratory wave first, then returning to issue a verdict.
-- Reuse already-extracted primary sources when transitioning so work is never repeated.
+- Reuse already-extracted primary sources when transitioning so work is never repeated, while re-verifying every retained claim against the original primary URL or file rather than treating the prior report text itself as evidence.
 
 ## 5. Claim Verification, Report Saving & Validation
 
@@ -74,10 +77,10 @@ Follow [report_template.md](./resources/report_template.md) (see minimal example
    - Confirm each cited source directly supports the exact claim attributed to it.
    - If a claim is only partially supported or inferred, narrow its wording, mark it `[uncertain]`, or remove it. Never cite a source you did not inspect.
 2. **Save self-contained report**:
-   - Write one standalone Markdown file to `research/<YYYY-MM-DD>-<slug>.md` (creating `research/` if needed) matching the active mode's schema in [report_template.md](./resources/report_template.md).
+   - Write one standalone Markdown file to `research/<YYYY-MM-DD>-<slug>/report.md` (creating the run directory if needed; suffix `-2`, `-3`, etc. if a folder for that date and slug already exists) matching the active mode's schema in [report_template.md](./resources/report_template.md).
 3. **Stage B — Structural, citation & evidence validation**:
    - When code execution is available, run [validate_report.py](./scripts/validate_report.py) with `--evidence` whenever an evidence log was saved:
-     `python ./scripts/validate_report.py research/<YYYY-MM-DD>-<slug>.md --evidence research/<YYYY-MM-DD>-<slug>.evidence.jsonl`
+     `python ./scripts/validate_report.py research/<YYYY-MM-DD>-<slug>/report.md --evidence research/<YYYY-MM-DD>-<slug>/evidence.jsonl`
    - This verifies required frontmatter and headings, inline citations inside `## Findings` / `## Arguments`, bidirectional consistency between inline links and `## Sources`, URL coverage plus SHA-256 excerpt integrity against the extracted evidence log, and epistemic/source-health warnings (pass `--strict-quality` to fail on warnings too). Fix any reported errors and re-run until validation exits `0`.
    - If code execution is unavailable, manually verify every required frontmatter key, heading, conditional/inconclusive clause, inline citation, and matching `## Sources` link, and note that automated validation was skipped.
 4. **Handoff summary**: Tell the user the saved report path, the headline takeaway or verdict, any skipped capabilities/inaccessible sources, and (if relevant) one suggested next-step transition.

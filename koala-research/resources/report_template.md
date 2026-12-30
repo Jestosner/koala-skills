@@ -1,6 +1,6 @@
 # Koala Research Report Templates
 
-Save every completed run to `research/<YYYY-MM-DD>-<slug>.md` using the template matching the active mode.
+Save every completed run to `research/<YYYY-MM-DD>-<slug>/report.md` (with its companion `evidence.jsonl` in the same run directory; suffix `-2`, `-3`, etc. if the folder already exists) using the template matching the active mode.
 
 ---
 
